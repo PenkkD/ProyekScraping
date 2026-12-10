@@ -1,0 +1,5 @@
+{
+  "devDependencies": {
+    "lighthouse": "^13.8.0"
+  }
+}

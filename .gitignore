@@ -1,0 +1,11 @@
+env/
+node_modules/
+__pycache__/
+*.py[cod]
+*.xlsx
+.env
+.env.*
+!.env.example
+*.log
+
+lead_engine/data/

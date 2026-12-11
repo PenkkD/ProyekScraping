@@ -4,6 +4,19 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+try:
+    from .manual_business_decisions import (
+        MANUAL_OUTPUT_FIELDS,
+        apply_manual_decision,
+        load_manual_decisions,
+    )
+except ImportError:
+    from manual_business_decisions import (
+        MANUAL_OUTPUT_FIELDS,
+        apply_manual_decision,
+        load_manual_decisions,
+    )
+
 
 # =========================================================
 # PATHS
@@ -28,18 +41,6 @@ MANUAL_WEBSITE_STATUS = {
     "lantzhomeservices.com": {
         "status": "BOT_PROTECTED",
         "note": "Website menggunakan anti-bot verification; perlu pemeriksaan manual.",
-    },
-    "acrepairaustin.org": {
-        "status": "DEAD",
-        "note": "Website dikonfirmasi tidak aktif melalui pemeriksaan manual.",
-    },
-    "austin.bluebonnetroofers.com/locations/austin-tx-78746": {
-        "status": "DEAD",
-        "note": "Website cabang dikonfirmasi tidak aktif melalui pemeriksaan manual.",
-    },
-    "austin.bluebonnetroofers.com/locations/austin-tx-78731": {
-        "status": "DEAD",
-        "note": "Website cabang dikonfirmasi tidak aktif melalui pemeriksaan manual.",
     },
 }
 
@@ -258,6 +259,10 @@ def qualify_lead(result, issues, opportunities):
         "run_id": result.get("run_id", ""),
         "name": name,
         "website": website,
+        "category": result.get("category", ""),
+        "address": result.get("address", ""),
+        "osm_type": result.get("osm_type", ""),
+        "osm_id": result.get("osm_id", ""),
         "status": audit_status,
         "website_status": "",
         "website_status_note": "",
@@ -541,6 +546,7 @@ def main():
     results = read_csv(RESULTS_FILE)
     all_issues = read_csv(ISSUES_FILE)
     all_opportunities = read_csv(OPPORTUNITIES_FILE)
+    manual_decisions = load_manual_decisions()
 
     latest_run_id = get_latest_run_id(results)
 
@@ -616,10 +622,13 @@ def main():
             website_key, []
         )
 
-        lead = qualify_lead(
-            result,
-            issues,
-            opportunities,
+        lead = apply_manual_decision(
+            qualify_lead(
+                result,
+                issues,
+                opportunities,
+            ),
+            manual_decisions,
         )
 
         qualified_leads.append(lead)
@@ -651,6 +660,10 @@ def main():
         "run_id",
         "name",
         "website",
+        "category",
+        "address",
+        "osm_type",
+        "osm_id",
         "status",
         "website_status",
         "website_status_note",
@@ -669,7 +682,7 @@ def main():
         "estimated_savings_bytes",
         "estimated_savings_ms",
         "qualification_reasons",
-    ]
+    ] + MANUAL_OUTPUT_FIELDS
 
     save_csv(
         OUTPUT_FILE,

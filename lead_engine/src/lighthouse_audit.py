@@ -49,6 +49,10 @@ RESULT_FIELDS = [
     "run_id",
     "name",
     "website",
+    "category",
+    "address",
+    "osm_type",
+    "osm_id",
     "status",
     "error",
     "performance_score",
@@ -69,6 +73,10 @@ ISSUE_FIELDS = [
     "name",
     "website",
     "category",
+    "address",
+    "osm_type",
+    "osm_id",
+    "audit_category",
     "audit_id",
     "issue",
     "score",
@@ -81,7 +89,10 @@ OPPORTUNITY_FIELDS = [
     "run_id",
     "name",
     "website",
+    "osm_type",
+    "osm_id",
     "category",
+    "audit_category",
     "audit_id",
     "issue",
     "score",
@@ -125,6 +136,10 @@ def load_businesses():
             businesses.append({
                 "name": row.get("name") or "Unknown Business",
                 "website": website,
+                "category": row.get("category", ""),
+                "address": row.get("address", ""),
+                "osm_type": row.get("osm_type", ""),
+                "osm_id": row.get("osm_id", ""),
             })
 
     return businesses
@@ -268,7 +283,11 @@ def extract_issues(report, business, run_id):
             "run_id": run_id,
             "name": business["name"],
             "website": business["website"],
-            "category": get_category_name(
+            "category": business.get("category", ""),
+            "address": business.get("address", ""),
+            "osm_type": business.get("osm_type", ""),
+            "osm_id": business.get("osm_id", ""),
+            "audit_category": get_category_name(
                 audit_id, audit_categories
             ),
             "audit_id": audit_id,
@@ -326,7 +345,10 @@ def extract_opportunities(report, business, run_id):
             "run_id": run_id,
             "name": business["name"],
             "website": business["website"],
-            "category": get_category_name(
+            "osm_type": business.get("osm_type", ""),
+            "osm_id": business.get("osm_id", ""),
+            "category": business.get("category", ""),
+            "audit_category": get_category_name(
                 audit_id, audit_categories
             ),
             "audit_id": audit_id,
@@ -410,6 +432,10 @@ def main():
             "run_id": run_id,
             "name": business["name"],
             "website": business["website"],
+            "category": business.get("category", ""),
+            "address": business.get("address", ""),
+            "osm_type": business.get("osm_type", ""),
+            "osm_id": business.get("osm_id", ""),
             "status": "",
             "error": "",
         }

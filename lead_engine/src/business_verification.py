@@ -5,6 +5,19 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import urlsplit
 
+try:
+    from .manual_business_decisions import (
+        MANUAL_OUTPUT_FIELDS,
+        apply_manual_decision,
+        load_manual_decisions,
+    )
+except ImportError:
+    from manual_business_decisions import (
+        MANUAL_OUTPUT_FIELDS,
+        apply_manual_decision,
+        load_manual_decisions,
+    )
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 BUSINESSES_FILE = BASE_DIR / "data" / "raw" / "austin_businesses.csv"
@@ -62,7 +75,7 @@ OUTPUT_FIELDS = [
     "audit_status",
     "page_title",
     "page_description",
-]
+] + MANUAL_OUTPUT_FIELDS
 
 
 def read_csv(path):
@@ -301,26 +314,49 @@ def make_decision(business, audit_rows, all_businesses):
     return result
 
 
+def requires_manual_action(row):
+    if row.get("manual_decision_match_status") in {
+        "IDENTITY_MISSING",
+        "SOURCE_CHANGED",
+        "SOURCE_SNAPSHOT_INCOMPLETE",
+    }:
+        return True
+
+    manual_decision = row.get("manual_decision", "")
+    if manual_decision == "MANUAL_REVIEW":
+        return True
+    if manual_decision in {"KEEP", "REJECT_AS_LEAD"}:
+        return False
+
+    return (
+        row.get("verification_status") == "NEEDS_REVIEW"
+    )
+
+
 def main():
     businesses = read_csv(BUSINESSES_FILE)
     audits = read_csv(WEBSITE_AUDIT_FILE)
+    manual_decisions = load_manual_decisions()
 
     audits_by_business = {}
     for audit in audits:
         audits_by_business.setdefault(business_key(audit), []).append(audit)
 
     verification_rows = [
-        make_decision(
-            business,
-            audits_by_business.get(business_key(business), []),
-            businesses,
+        apply_manual_decision(
+            make_decision(
+                business,
+                audits_by_business.get(business_key(business), []),
+                businesses,
+            ),
+            manual_decisions,
         )
         for business in businesses
     ]
     review_rows = [
         row
         for row in verification_rows
-        if row["verification_status"] == "NEEDS_REVIEW"
+        if requires_manual_action(row)
     ]
 
     save_csv(OUTPUT_FILE, verification_rows, OUTPUT_FIELDS)
